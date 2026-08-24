@@ -81,6 +81,7 @@ def _configure_paddle_runtime() -> None:
 
 
 def select_paddle_device(paddle_module: Any | None = None) -> str:
+    _configure_paddle_runtime()
     configured_device = get_settings().ocr_device
     if configured_device:
         return configured_device

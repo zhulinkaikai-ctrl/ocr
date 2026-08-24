@@ -11,6 +11,10 @@ from ocr_api.adapter import (
     PPStructureV3Adapter,
     PPStructureV3UnavailableError,
 )
+from ocr_api.document_classifier import (
+    DocumentType,
+    DocumentTypeClassifier,
+)
 from ocr_api.file_loader import (
     FileInputError,
     UploadedFile,
@@ -19,6 +23,7 @@ from ocr_api.file_loader import (
     materialize_file,
 )
 from ocr_api.serving_response import build_success
+from ocr_api.settings import get_settings
 
 
 SUPPORTED_UPLOAD_TYPES = ["jpg", "jpeg", "png", "bmp", "webp", "pdf"]
@@ -27,6 +32,11 @@ SUPPORTED_UPLOAD_TYPES = ["jpg", "jpeg", "png", "bmp", "webp", "pdf"]
 @st.cache_resource(show_spinner=False)
 def get_ocr_adapter() -> PPStructureV3Adapter:
     return PPStructureV3Adapter(lang="ch", enable_orientation=True)
+
+
+@st.cache_resource(show_spinner=False)
+def get_document_classifier() -> DocumentTypeClassifier:
+    return DocumentTypeClassifier()
 
 
 def main() -> None:
@@ -74,6 +84,12 @@ def _run_ocr(uploaded: UploadedFile) -> dict[str, Any] | list[dict[str, Any]] | 
     try:
         with st.spinner("正在识别"):
             with materialize_file(uploaded) as input_path:
+                file_type = infer_serving_file_type(uploaded)
+                if get_settings().enable_document_type_filter:
+                    classification = get_document_classifier().classify(input_path, file_type=file_type)
+                    if classification.doc_type == DocumentType.UNKNOWN:
+                        st.error("不支持的类型")
+                        return None
                 results = get_ocr_adapter().recognize(input_path)
     except PPStructureV3UnavailableError as exc:
         st.error(str(exc))
@@ -81,7 +97,7 @@ def _run_ocr(uploaded: UploadedFile) -> dict[str, Any] | list[dict[str, Any]] | 
     except Exception as exc:
         st.error(f"OCR 识别失败：{exc}")
         return None
-    return build_success(results, infer_serving_file_type(uploaded))
+    return build_success(results, file_type)
 
 
 def _render_preview(uploaded: UploadedFile) -> None:

@@ -8,6 +8,10 @@ from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
 
 from .adapter import PPStructureV3Adapter
+from .document_classifier import (
+    DocumentType,
+    DocumentTypeClassifier,
+)
 from .file_loader import (
     FileDownloadError,
     FileInputError,
@@ -17,6 +21,7 @@ from .file_loader import (
 )
 from .schemas import LayoutParsingRequest
 from .serving_response import build_error, build_success
+from .settings import get_settings
 
 
 logger = logging.getLogger(__name__)
@@ -29,6 +34,12 @@ def get_ocr_adapter() -> PPStructureV3Adapter:
     return PPStructureV3Adapter(lang="ch", enable_orientation=True)
 
 
+@lru_cache(maxsize=1)
+def get_document_classifier() -> DocumentTypeClassifier:
+    """返回进程级文档类型分类器；测试会覆盖这个 FastAPI 依赖。"""
+    return DocumentTypeClassifier()
+
+
 @router.get("/api/v1/health")
 async def health() -> dict[str, int]:
     return {"status": 200}
@@ -38,6 +49,7 @@ async def health() -> dict[str, int]:
 async def layout_parsing(
     request: LayoutParsingRequest,
     adapter: Annotated[PPStructureV3Adapter, Depends(get_ocr_adapter)],
+    classifier: Annotated[DocumentTypeClassifier, Depends(get_document_classifier)],
 ) -> JSONResponse:
     try:
         uploaded = await load_request_file(request.file, request.fileType)
@@ -54,16 +66,31 @@ async def layout_parsing(
 
     try:
         with materialize_file(uploaded) as input_path:
+            file_type = request.fileType or infer_serving_file_type(uploaded)
+            if get_settings().enable_document_type_filter:
+                classification = classifier.classify(input_path, file_type=file_type)
+                logger.info(
+                    "文档类型分类结果：type=%s score=%s page=%s keywords=%s",
+                    classification.doc_type,
+                    classification.score,
+                    classification.page_index,
+                    ",".join(classification.matched_keywords),
+                )
+                if classification.doc_type == DocumentType.UNKNOWN:
+                    return JSONResponse(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        content=build_error(400, "不支持的类型"),
+                    )
             raw_results = adapter.recognize(input_path, **_predict_options(request))
         return JSONResponse(
             status_code=status.HTTP_200_OK,
-            content=build_success(raw_results, request.fileType or infer_serving_file_type(uploaded)),
+            content=build_success(raw_results, file_type),
         )
     except Exception:
         logger.exception("PP-StructureV3 版面解析失败")
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content=build_error(500, "Internal Server Error"),
+            content=build_error(500, "解析失败"),
         )
 
 

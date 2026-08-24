@@ -7,6 +7,8 @@
 
 识别引擎是 `PP-StructureV3`，并显式使用 `PP-OCRv6_medium_det` / `PP-OCRv6_medium_rec` 作为文字检测和文字识别子模型。FastAPI 识别接口对齐 PaddleOCR 基础服务化部署的 `/layout-parsing` 形状。
 
+服务会在结构化识别前先做文档类型判断。只有身份证、营业执照、发票会进入 PP-StructureV3；其他文件直接返回 HTTP `400`。
+
 ## 安装
 
 ```powershell
@@ -88,6 +90,16 @@ curl -X POST http://127.0.0.1:8000/layout-parsing `
 }
 ```
 
+如果文件格式合法但不是身份证、营业执照或发票，会返回：
+
+```json
+{
+  "logId": "7ed228165e194695931100e0fd7f1e35",
+  "errorCode": 400,
+  "errorMsg": "Unsupported document type"
+}
+```
+
 ## 配置
 
 默认模型组合：
@@ -99,6 +111,9 @@ curl -X POST http://127.0.0.1:8000/layout-parsing `
 
 - `OCR_DEVICE`：为空时自动检测，GPU 可设置为 `gpu:0`
 - `MODEL_CACHE_DIR`：模型缓存目录
+- `ENABLE_DOCUMENT_TYPE_FILTER`：是否开启服务端文档类型过滤，默认 `true`
+- `DOCUMENT_CLASSIFIER_MAX_PDF_PAGES`：PDF 首页不命中时最多判断页数，默认 `3`
+- `DOCUMENT_CLASSIFIER_MIN_SCORE`：关键词分类最低通过分，默认 `2`
 - `MAX_FILE_BYTES`：上传/下载文件大小限制
 - `LOG_LEVEL`：日志级别
 

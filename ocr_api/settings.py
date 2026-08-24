@@ -10,6 +10,8 @@ DEFAULT_MAX_FILE_BYTES = 10 * 1024 * 1024
 DEFAULT_MAX_IMAGE_BYTES = DEFAULT_MAX_FILE_BYTES
 DEFAULT_OCR_DETECTION_MODEL = "PP-OCRv6_medium_det"
 DEFAULT_OCR_RECOGNITION_MODEL = "PP-OCRv6_medium_rec"
+DEFAULT_DOCUMENT_CLASSIFIER_MAX_PDF_PAGES = 3
+DEFAULT_DOCUMENT_CLASSIFIER_MIN_SCORE = 2
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -26,6 +28,9 @@ class AppSettings:
     ocr_device: str | None
     ocr_detection_model: str
     ocr_recognition_model: str
+    enable_document_type_filter: bool
+    document_classifier_max_pdf_pages: int
+    document_classifier_min_score: int
 
     @property
     def max_image_bytes(self) -> int:
@@ -41,6 +46,15 @@ class AppSettings:
             ocr_device=_optional_text("OCR_DEVICE"),
             ocr_detection_model=_text("OCR_DETECTION_MODEL", DEFAULT_OCR_DETECTION_MODEL),
             ocr_recognition_model=_text("OCR_RECOGNITION_MODEL", DEFAULT_OCR_RECOGNITION_MODEL),
+            enable_document_type_filter=_bool("ENABLE_DOCUMENT_TYPE_FILTER", True),
+            document_classifier_max_pdf_pages=_positive_int(
+                "DOCUMENT_CLASSIFIER_MAX_PDF_PAGES",
+                DEFAULT_DOCUMENT_CLASSIFIER_MAX_PDF_PAGES,
+            ),
+            document_classifier_min_score=_positive_int(
+                "DOCUMENT_CLASSIFIER_MIN_SCORE",
+                DEFAULT_DOCUMENT_CLASSIFIER_MIN_SCORE,
+            ),
         )
 
 
@@ -72,6 +86,18 @@ def _max_file_bytes() -> int:
     if os.environ.get("MAX_FILE_BYTES") is not None:
         return _positive_int("MAX_FILE_BYTES", DEFAULT_MAX_FILE_BYTES)
     return _positive_int("MAX_IMAGE_BYTES", DEFAULT_MAX_FILE_BYTES)
+
+
+def _bool(name: str, default: bool) -> bool:
+    value = os.environ.get(name)
+    if value is None or value.strip() == "":
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "y", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "n", "off"}:
+        return False
+    raise ValueError(f"{name} 必须是布尔值")
 
 
 def _path(name: str, default: Path) -> Path:
