@@ -44,6 +44,8 @@ __pycache__/
 部署前复制 `.env.example` 为 `.env`。
 
 ```text
+APP_ENV=prod
+# PORT=8002
 OCR_DEVICE=gpu:0
 MODEL_CACHE_DIR=.paddlex_cache
 OCR_DETECTION_MODEL=PP-OCRv6_medium_det
@@ -57,6 +59,8 @@ LOG_LEVEL=INFO
 
 配置说明：
 
+- `APP_ENV`：API 路径中的环境名称。生产环境建议 `prod`，测试环境可用 `test`，接口会挂载到 `/api/{APP_ENV}`。
+- `PORT`：可选端口覆盖。未设置时按环境使用 `dev=8000`、`test=8001`、`prod=8002`。
 - `OCR_DEVICE`：OCR 运行设备。GPU 服务器填 `gpu:0`；留空则自动判断。
 - `MODEL_CACHE_DIR`：PaddleOCR 模型缓存目录，生产环境可以改成绝对路径。
 - `OCR_DETECTION_MODEL` / `OCR_RECOGNITION_MODEL`：PP-StructureV3 内部使用的 PP-OCRv6 检测/识别模型。
@@ -106,6 +110,8 @@ notepad .env
 GPU 示例：
 
 ```text
+APP_ENV=prod
+# PORT=8002
 OCR_DEVICE=gpu:0
 MODEL_CACHE_DIR=D:\services\tesrtOCR\.paddlex_cache
 OCR_DETECTION_MODEL=PP-OCRv6_medium_det
@@ -120,6 +126,8 @@ LOG_LEVEL=INFO
 CPU 示例：
 
 ```text
+APP_ENV=prod
+# PORT=8002
 OCR_DEVICE=
 MODEL_CACHE_DIR=D:\services\tesrtOCR\.paddlex_cache
 OCR_DETECTION_MODEL=PP-OCRv6_medium_det
@@ -142,19 +150,19 @@ LOG_LEVEL=INFO
 ### 6. 手动启动 API
 
 ```powershell
-.\scripts\start-api.ps1 -BindHost 0.0.0.0 -Port 8000
+.\scripts\start-api.ps1 -BindHost 0.0.0.0
 ```
 
 验证服务：
 
 ```powershell
-curl http://127.0.0.1:8000/api/v1/health
+curl http://127.0.0.1:8002/api/prod/v1/health
 ```
 
 接口文档：
 
 ```text
-http://服务器IP:8000/docs
+http://服务器IP:8002/api/prod/docs
 ```
 
 ### 7. 注册为 Windows 服务
@@ -166,8 +174,7 @@ http://服务器IP:8000/docs
 ```powershell
 .\deploy\windows\install-nssm-service.ps1 `
   -ProjectRoot "D:\services\tesrtOCR" `
-  -NssmPath "C:\tools\nssm\nssm.exe" `
-  -Port 8000
+  -NssmPath "C:\tools\nssm\nssm.exe"
 ```
 
 启动服务：
@@ -226,6 +233,8 @@ vi .env
 GPU 示例：
 
 ```text
+APP_ENV=prod
+# PORT=8002
 OCR_DEVICE=gpu:0
 MODEL_CACHE_DIR=/opt/tesrtOCR/.paddlex_cache
 OCR_DETECTION_MODEL=PP-OCRv6_medium_det
@@ -240,6 +249,8 @@ LOG_LEVEL=INFO
 CPU 示例：
 
 ```text
+APP_ENV=prod
+# PORT=8002
 OCR_DEVICE=
 MODEL_CACHE_DIR=/opt/tesrtOCR/.paddlex_cache
 OCR_DETECTION_MODEL=PP-OCRv6_medium_det
@@ -266,13 +277,13 @@ bash scripts/start-api.sh
 验证服务：
 
 ```bash
-curl http://127.0.0.1:8000/api/v1/health
+curl http://127.0.0.1:8002/api/prod/v1/health
 ```
 
 接口文档：
 
 ```text
-http://服务器IP:8000/docs
+http://服务器IP:8002/api/prod/docs
 ```
 
 ### 7. 注册为 systemd 服务
@@ -311,7 +322,7 @@ journalctl -u ocr-api -f
 结构解析接口：
 
 ```text
-POST http://服务器IP:8000/layout-parsing
+POST http://服务器IP:8002/api/prod/layout-parsing
 ```
 
 请求体示例：
@@ -398,6 +409,6 @@ FLAGS_use_mkldnn=0
 
 检查：
 
-- 服务是否监听 `0.0.0.0:8000`。
-- 服务器防火墙是否放行 8000 端口。
+- 服务是否监听 `.env` 中 `APP_ENV` 对应的端口，生产环境默认是 `0.0.0.0:8002`。
+- 服务器防火墙是否放行 `.env` 中 `PORT` 或 `APP_ENV` 对应的默认端口。
 - Java 调用地址是否使用服务器真实 IP。

@@ -29,23 +29,61 @@ streamlit run app.py
 
 ## API 服务
 
+Windows：
+
 ```powershell
-uvicorn api_app:app --host 0.0.0.0 --port 8000
+.\scripts\start-api.ps1 -BindHost 0.0.0.0
 ```
 
-健康检查保留原路径：
+Linux：
+
+```bash
+bash scripts/start-api.sh
+```
+
+健康检查：
 
 ```powershell
-curl http://127.0.0.1:8000/api/v1/health
+curl http://127.0.0.1:8000/api/dev/v1/health
 ```
 
 结构解析接口：
 
 ```powershell
-curl -X POST http://127.0.0.1:8000/layout-parsing `
+curl -X POST http://127.0.0.1:8000/api/dev/layout-parsing `
   -H "Content-Type: application/json" `
   -d "{\"file\":\"...\",\"fileType\":1}"
 ```
+
+### 按环境区分接口
+
+每个 FastAPI 进程通过 `APP_ENV` 指定自身环境，所有接口、Swagger 和 OpenAPI
+文档都会挂载到 `/api/{APP_ENV}` 下：
+
+| `APP_ENV` | 健康检查 | 版面解析 |
+| --- | --- | --- |
+| `dev` | `/api/dev/v1/health` | `/api/dev/layout-parsing` |
+| `test` | `/api/test/v1/health` | `/api/test/layout-parsing` |
+| `prod` | `/api/prod/v1/health` | `/api/prod/layout-parsing` |
+
+例如测试环境的 `.env` 设置为：
+
+```dotenv
+APP_ENV=test
+```
+
+对应文档地址为 `/api/test/docs`。
+
+启动脚本会根据 `APP_ENV` 自动选择端口：
+
+| `APP_ENV` | 默认端口 |
+| --- | --- |
+| `dev` | `8000` |
+| `test` | `8001` |
+| `prod` | `8002` |
+
+也可以在 `.env` 中设置 `PORT` 覆盖默认端口，或在 Windows 启动脚本中用
+`-Port` 显式指定端口。
 
 请求字段：
 
@@ -109,6 +147,8 @@ curl -X POST http://127.0.0.1:8000/layout-parsing `
 
 其他常用环境变量：
 
+- `APP_ENV`：API 路径中的环境名称，默认 `dev`；支持字母、数字和短横线
+- `PORT`：API 端口，可选；未设置时按 `APP_ENV` 使用 `dev=8000`、`test=8001`、`prod=8002`
 - `OCR_DEVICE`：为空时自动检测，GPU 可设置为 `gpu:0`
 - `MODEL_CACHE_DIR`：模型缓存目录
 - `ENABLE_DOCUMENT_TYPE_FILTER`：是否开启服务端文档类型过滤，默认 `true`

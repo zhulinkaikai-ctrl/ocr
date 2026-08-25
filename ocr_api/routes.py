@@ -40,7 +40,7 @@ def get_document_classifier() -> DocumentTypeClassifier:
     return DocumentTypeClassifier()
 
 
-@router.get("/api/v1/health")
+@router.get("/v1/health")
 async def health() -> dict[str, int]:
     return {"status": 200}
 
@@ -79,7 +79,7 @@ async def layout_parsing(
                 if classification.doc_type == DocumentType.UNKNOWN:
                     return JSONResponse(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        content=build_error(400, "不支持的类型"),
+                        content=build_error(400, "Unsupported document type"),
                     )
             raw_results = adapter.recognize(input_path, **_predict_options(request))
         return JSONResponse(

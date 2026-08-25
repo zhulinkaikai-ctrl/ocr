@@ -2,7 +2,7 @@ param(
     [string]$ServiceName = "OCRApi",
     [string]$ProjectRoot = "F:\pythonProject\tesrtOCR",
     [string]$NssmPath = "nssm.exe",
-    [int]$Port = 8000
+    [int]$Port = 0
 )
 
 $ErrorActionPreference = "Stop"

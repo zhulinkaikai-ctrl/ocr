@@ -159,7 +159,8 @@ docs/
 
 1. 解压。
 2. 进入解压后的 `ocr-api` 目录。
-3. 按 `docs/deploy-manual.md` 执行 Windows 或 Linux 部署步骤。
+3. 复制 `.env.example` 为 `.env`，生产环境把 `APP_ENV` 设置为 `prod`。
+4. 按 `docs/deploy-manual.md` 执行 Windows 或 Linux 部署步骤。
 
 Windows 部署入口：
 
@@ -168,7 +169,7 @@ copy .env.example .env
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-prod.txt
 .\.venv\Scripts\python.exe scripts\preload-ocr.py
-.\scripts\start-api.ps1 -BindHost 0.0.0.0 -Port 8000
+.\scripts\start-api.ps1 -BindHost 0.0.0.0
 ```
 
 Linux 部署入口：
@@ -186,7 +187,7 @@ bash scripts/start-api.sh
 启动服务后访问：
 
 ```text
-http://服务器IP:8000/api/v1/health
+http://服务器IP:8002/api/prod/v1/health
 ```
 
 返回：
@@ -198,14 +199,14 @@ http://服务器IP:8000/api/v1/health
 再访问接口文档：
 
 ```text
-http://服务器IP:8000/docs
+http://服务器IP:8002/api/prod/docs
 ```
 
 确认可以看到：
 
 ```text
-/layout-parsing
-/api/v1/health
+/api/prod/layout-parsing
+/api/prod/v1/health
 ```
 
 ## 七、常见问题
